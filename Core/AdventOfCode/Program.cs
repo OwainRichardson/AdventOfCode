@@ -2,10 +2,23 @@
 
 using AdventOfCode.Common;
 using System.Diagnostics;
-using System.Reflection;
 
-List<int> years = new List<int> { 2025 };
-List<int> days = new List<int> { 12 };
+using Microsoft.Extensions.DependencyInjection;
+
+var services = new ServiceCollection();
+
+foreach (Type dayType in typeof(IDay).Assembly.GetTypes()
+    .Where(type => type.IsClass && !type.IsAbstract && typeof(IDay).IsAssignableFrom(type)))
+{
+    services.AddTransient(typeof(IDay), dayType);
+}
+
+using var provider = services.BuildServiceProvider();
+
+IEnumerable<IDay> allDays = provider.GetServices<IDay>().ToArray();
+
+List<int> years = new List<int> { 2026 };
+List<int> days = new List<int> { 1 };
 
 foreach (int year in years)
 {
@@ -21,24 +34,32 @@ foreach (int year in years)
         Console.ForegroundColor = ConsoleColor.White;
         Console.WriteLine();
 
-        for (int i = 1; i <= 2; i++)
+        for (int part = 1; part <= 2; part++)
         {
-            Type executingClass = Type.GetType($"AdventOfCode._{year}.D_{day.ToTwoFigures()}_{i}");
+            IDay selectedDay = allDays.FirstOrDefault(d => d.Day == day && d.Year == year && d.Part == part);
 
-            if (executingClass == null) continue;
+            if (selectedDay == null)
+            {
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.Write($"{part}: ");
+                Console.ForegroundColor = ConsoleColor.White;
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.Write($"NOT CREATED");
+                Console.WriteLine();
+                Console.ForegroundColor = ConsoleColor.White;
+                continue;
+            }
 
             try
-            {
-                MethodInfo method = executingClass.GetMethod("Execute", BindingFlags.Static | BindingFlags.Public);
-
+            { 
                 Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.Write($"{i}: ");
+                Console.Write($"{part}: ");
                 Console.ForegroundColor = ConsoleColor.White;
 
                 Stopwatch stopwatch = new Stopwatch();
                 stopwatch.Start();
-                object value = method.Invoke(null, null);
-                Console.Write((string)value);
+                string value = selectedDay.Execute();
+                Console.Write(value);
                 stopwatch.Stop();
 
                 Console.ForegroundColor = ConsoleColor.Cyan;
@@ -48,10 +69,6 @@ foreach (int year in years)
             }
             catch
             {
-                Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.Write($"{i}: ");
-                Console.ForegroundColor = ConsoleColor.White;
-
                 Console.ForegroundColor = ConsoleColor.Red;
                 Console.Write($"NOT CREATED");
                 Console.WriteLine();
