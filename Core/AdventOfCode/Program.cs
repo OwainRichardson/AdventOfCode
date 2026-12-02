@@ -18,7 +18,7 @@ using var provider = services.BuildServiceProvider();
 IEnumerable<IDay> allDays = provider.GetServices<IDay>().ToArray();
 
 List<int> years = new List<int> { 2026 };
-List<int> days = new List<int> { 1 };
+List<int> days = new List<int> { 2 };
 
 foreach (int year in years)
 {
